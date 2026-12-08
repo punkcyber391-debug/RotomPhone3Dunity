@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Platform-neutral 3D model code: glTF (.glb) reader, skeleton animation, CPU skinning and the rules
+       that decide how each part of a Pokémon model is drawn. No Android or UI references, so it is unit-tested
+       on any machine. The OpenGL ES drawing lives in PKForge.App (Views/Model3D). -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>PKForge.Model3D</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,9 @@
+{
+  "name": "pkforge-model-pipeline",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Converts a folder of game Pokémon models (FBX + PNG) into .glb files and an index.json for the app.",
+  "type": "module",
+  "scripts": { "build": "node build-models.mjs" },
+  "dependencies": { "fbx2gltf": "^0.9.7-p1" }
+}
