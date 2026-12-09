@@ -3,7 +3,7 @@ using Microsoft.Maui.Handlers;
 namespace PKForge.App.Pokemon3D;
 
 /// <summary>Connects <see cref="Pokemon3DView"/> to its Android view.</summary>
-public sealed class Pokemon3DViewHandler : ViewHandler<Pokemon3DView, Pokemon3DNativeView>
+internal sealed class Pokemon3DViewHandler : ViewHandler<Pokemon3DView, Pokemon3DNativeView>
 {
     public static readonly IPropertyMapper<Pokemon3DView, Pokemon3DViewHandler> Mapper =
         new PropertyMapper<Pokemon3DView, Pokemon3DViewHandler>(ViewHandler.ViewMapper)
