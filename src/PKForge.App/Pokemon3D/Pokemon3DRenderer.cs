@@ -293,7 +293,7 @@ void main() {
         GLES20.GlBindTexture(Gl.Texture2D, ids[0]);
         using var bitmap = Bitmap.CreateBitmap(w, h, Bitmap.Config.Argb8888);
         for (var i = 0; i < w * h; i++)
-            bitmap.SetPixel(i % w, i / w, Color.Argb(rgba[i * 4 + 3], rgba[i * 4], rgba[i * 4 + 1], rgba[i * 4 + 2]));
+            bitmap.SetPixel(i % w, i / w, Android.Graphics.Color.Argb(rgba[i * 4 + 3], rgba[i * 4], rgba[i * 4 + 1], rgba[i * 4 + 2]));
         GLUtils.TexImage2D(Gl.Texture2D, 0, bitmap, 0);
         GLES20.GlTexParameteri(Gl.Texture2D, Gl.MinFilter, Gl.Linear);
         GLES20.GlTexParameteri(Gl.Texture2D, Gl.MagFilter, Gl.Linear);

@@ -20,7 +20,7 @@ internal sealed class Pokemon3DNativeView : TextureView, TextureView.ISurfaceTex
 
     public Pokemon3DNativeView(Context context) : base(context)
     {
-        Opaque = false; // the Pokémon is drawn over the home screen, so the empty area must stay see-through
+        SetOpaque(false); // the Pokémon is drawn over the home screen, so the empty area must stay see-through
         SurfaceTextureListener = this;
     }
 
