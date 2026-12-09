@@ -59,3 +59,8 @@ tools/ChromePreview/out/
 /docs/*.md
 dist-diagnostic/
 dist/
+
+# 3D Pokémon models: converted game assets are generated locally by tools/ModelPipeline and are not committed
+src/PKForge.App/Resources/Models3D/*.glb
+src/PKForge.App/Resources/Models3D/index.json
+src/PKForge.App/Resources/Models3D/report.txt

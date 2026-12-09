@@ -1,5 +1,6 @@
 using CommunityToolkit.Maui;
 using Microsoft.Extensions.Logging;
+using PKForge.App.Pokemon3D;
 using PKForge.App.Services;
 using PKForge.App.Theme;
 using PKForge.App.ViewModels;
@@ -24,6 +25,7 @@ public static class MauiProgram
         Views.CapsuleSkin.Register();
 #endif
         builder.UseMauiApp<App>().UseSkiaSharp().UseRive().UseMauiCommunityToolkitCamera()
+            .ConfigureMauiHandlers(handlers => handlers.AddHandler<Pokemon3DView, Pokemon3DViewHandler>())
             .ConfigureFonts(fonts =>
             {
                 fonts.AddFont("MPLUSRounded1c-Regular.ttf", "Rounded");
@@ -72,6 +74,7 @@ public static class MauiProgram
         builder.Services.AddSingleton<IMonSummaryService, MonSummaryService>();
         builder.Services.AddSingleton<IEvolutionService, EvolutionService>();
         builder.Services.AddSingleton<ISpriteService, SpriteService>();
+        builder.Services.AddSingleton<ModelLibrary>();
         builder.Services.AddSingleton<PokeparkService>();
         builder.Services.AddSingleton<PokeparkJournalState>();
         builder.Services.AddSingleton<PokeparkSpriteService>();

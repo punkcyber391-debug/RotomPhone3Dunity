@@ -1,7 +1,9 @@
 using Plugin.Maui.Rive;
 using PKForge.App.Services;
 using PKForge.Domain;
+using PKForge.App.Pokemon3D;
 using PKForge.Engine;
+using PKForge.Model3D;
 using SkiaSharp;
 using SkiaSharp.Views.Maui;
 using SkiaSharp.Views.Maui.Controls;
@@ -46,6 +48,10 @@ public sealed class RotomHomePage : ContentPage
     private readonly SKCanvasView _top;
     private readonly SKCanvasView _bottom;
     private RiveAnimationView? _rive;
+    // 3D Pokémon (PKForge.Model3D): lives between the lower and upper canvas while the page is on screen.
+    // _model3d is the model of the Pokémon shown now; null means the flat picture is used.
+    private Pokemon3DView? _mon3d;
+    private GlbModel? _model3d;
     private readonly MenuItem[] _items;
     private readonly System.Diagnostics.Stopwatch _clock = System.Diagnostics.Stopwatch.StartNew();
     private readonly Random _random = new();
@@ -131,6 +137,7 @@ public sealed class RotomHomePage : ContentPage
     {
         base.OnAppearing();
         AttachRive();
+        AttachMon3D();
         RefreshFromBank();
         var now = _clock.ElapsedMilliseconds;
         _nextBlink = now + 2500;
@@ -210,6 +217,7 @@ public sealed class RotomHomePage : ContentPage
 
     protected override void OnDisappearing()
     {
+        DetachMon3D();
         DetachRive();
         _timer?.Stop();
         _holdTimer?.Stop();
@@ -249,7 +257,102 @@ public sealed class RotomHomePage : ContentPage
             ];
         }
         _statIndex = 0;
+        UpdateMon3D();
         InvalidateAll();
+    }
+
+    // ── 3D Pokémon ───────────────────────────────────────────────────────────
+
+    /// <summary>Android destroys the page's native views while another page covers it, so (like the Rive background)
+    /// the 3D view is built fresh each time the page appears and removed when it leaves.</summary>
+    private void AttachMon3D()
+    {
+        if (_mon3d is not null) return;
+        try
+        {
+            var view = new Pokemon3DView
+            {
+                InputTransparent = true, // taps are read by the upper canvas, as before
+                HorizontalOptions = LayoutOptions.Start,
+                VerticalOptions = LayoutOptions.Start,
+                IsVisible = false,
+            };
+            view.Failed += OnMon3DFailed;
+            _root.Insert(_root.Children.IndexOf(_top), view); // above the floor and menu panel, below Rotom and the touch layer
+            _mon3d = view;
+        }
+        catch (Exception error)
+        {
+            Services.AppLog.Warn("rotom", $"3D Pokémon unavailable: {error.Message}");
+        }
+    }
+
+    private void DetachMon3D()
+    {
+        var view = _mon3d;
+        _mon3d = null;
+        _model3d = null;
+        if (view is null) return;
+        view.Failed -= OnMon3DFailed;
+        try { _root.Remove(view); }
+        catch (Exception error) { Services.AppLog.Warn("rotom", $"3D Pokémon removal failed: {error.Message}"); }
+    }
+
+    private void OnMon3DFailed(object? sender, EventArgs e) => SetModel3D(null);
+
+    /// <summary>Looks for a 3D model of the Pokémon shown now. The flat picture stays until (and unless) one is found.</summary>
+    private void UpdateMon3D()
+    {
+        if (_mon3d is null) return;
+        SetModel3D(null);
+        var entry = _entry;
+        if (entry is null || IPlatformApplication.Current?.Services.GetService<ModelLibrary>() is not { } library) return;
+        var id = entry.Id;
+        _ = library.LoadAsync(entry.Info.Look).ContinueWith(t => MainThread.BeginInvokeOnMainThread(() =>
+        {
+            if (_entry?.Id != id || _mon3d is null) return; // another Pokémon was chosen meanwhile
+            SetModel3D(t.Status == TaskStatus.RanToCompletion ? t.Result : null);
+        }));
+    }
+
+    private void SetModel3D(GlbModel? model)
+    {
+        var view = _mon3d;
+        if (view is null) return;
+        if (ReferenceEquals(_model3d, model) && view.IsVisible == (model is not null)) return;
+        _model3d = model;
+        view.Model = model;
+        view.IsVisible = model is not null;
+        InvalidateAll();
+    }
+
+    /// <summary>Puts the 3D view exactly where the flat picture is drawn, and fades it out as the menu slides over it.</summary>
+    private void PositionMon3D(SKImageInfo info)
+    {
+        var view = _mon3d;
+        if (view is null || _bottom.Width <= 0) return;
+        var density = info.Width / (float)_bottom.Width; // canvas pixels per layout unit
+        if (density <= 0f) return;
+        // The box plus headroom beside and above it (see Pokemon3DView.HeadroomSide); the feet stay on the box's bottom edge.
+        var padSide = PokemonBox.Width * Pokemon3DView.HeadroomSide;
+        var padTop = PokemonBox.Height * Pokemon3DView.HeadroomTop;
+        var left = (_offX + (PokemonBox.Left - padSide) * _scale) / density;
+        var top = (_botY + (PokemonBox.Top - padTop) * _scale) / density;
+        var width = (PokemonBox.Width + 2f * padSide) * _scale / density;
+        var height = (PokemonBox.Height + padTop) * _scale / density;
+        if (Math.Abs(view.WidthRequest - width) > 0.25) view.WidthRequest = width;
+        if (Math.Abs(view.HeightRequest - height) > 0.25) view.HeightRequest = height;
+        if (Math.Abs(view.TranslationX - left) > 0.25) view.TranslationX = left;
+        if (Math.Abs(view.TranslationY - top) > 0.25) view.TranslationY = top;
+        view.Opacity = Math.Clamp(1f - _menuProgress, 0f, 1f);
+        view.Paused = _menuProgress >= 0.999f;
+    }
+
+    /// <summary>A soft shadow on the floor under the 3D Pokémon (the flat pictures carry their own).</summary>
+    private static void DrawContactShadow(SKCanvas c)
+    {
+        using var paint = new SKPaint { IsAntialias = true, Color = new SKColor(0, 0, 0, 55), MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 18f) };
+        c.DrawOval(PokemonBox.MidX, PokemonBox.Bottom - 12f, 230f, 34f, paint);
     }
 
     // ── Animation clock ──────────────────────────────────────────────────────
@@ -306,6 +409,7 @@ public sealed class RotomHomePage : ContentPage
         var c = e.Surface.Canvas;
         c.Clear(SKColors.Transparent);
         if (!ComputeLayout(e.Info)) return;
+        PositionMon3D(e.Info);
         var sampling = new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.None);
         var p = _menuProgress;
 
@@ -647,6 +751,8 @@ public sealed class RotomHomePage : ContentPage
             return;
         }
 
+        if (_model3d is not null) { DrawContactShadow(c); return; } // the 3D view draws the Pokémon itself
+
         var look = _entry.Info.Look;
         var bitmap = _sprites.GetHome(look);
         var pixelArt = false;
@@ -886,6 +992,7 @@ public sealed class RotomHomePage : ContentPage
                     var look = _entry.Info.Look;
                     _ = Task.Run(() => cries.PlayAsync(look));
                 }
+                if (_model3d is not null) _mon3d?.React();
                 break;
         }
     }
@@ -900,6 +1007,7 @@ public sealed class RotomHomePage : ContentPage
         _bubble = null;
         try { HapticFeedback.Default.Perform(HapticFeedbackType.Click); } catch (Exception) { /* no vibrator */ }
         if (_bubbleUntil > _clock.ElapsedMilliseconds) ShowBubble();
+        UpdateMon3D();
         InvalidateAll();
     }
 
